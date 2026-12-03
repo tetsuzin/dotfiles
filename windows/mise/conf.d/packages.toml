@@ -17,7 +17,8 @@
 ## テキストエディター・IDE
 "winget:Microsoft.VisualStudioCode" = "latest"
 "winget:Microsoft.Edit" = "latest"
-"winget:Emurasoft.EmEditor" = "latest"
+# EmEditor(Store版)
+"winget:9NBLGGH537DF" = "latest"
 
 ## 開発系ツール
 "winget:Fork.Fork" = "latest"
