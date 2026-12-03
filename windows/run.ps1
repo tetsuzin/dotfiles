@@ -25,11 +25,25 @@ function Invoke-Mise {
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
-# mise を昇格した別ウィンドウで実行する。winget のインストーラはパッケージごとに UAC を出すため、
+# mise を昇格して実行する。winget のインストーラはパッケージごとに UAC を出すため、
 # 昇格したプロセスにまとめて確認を 1 回にする。scoop は昇格して実行しない。
 # 昇格したプロセスは作業ディレクトリを引き継がないことがあるので -C で明示する。
 function Invoke-MiseElevated {
   $mise = (Get-Command mise).Source
+
+  # Windows 標準の sudo が同じターミナルでの実行を許可していれば、入力を閉じて使う。
+  # Enabled は 2 が「入力を閉じる」、3 が「インライン」。設定は sudo config --enable disableInput。
+  # scoop の sudo と区別するためフルパスで呼ぶ。
+  $sudo = "$env:SystemRoot\System32\sudo.exe"
+  $sudoKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Sudo'
+  $sudoMode = (Get-ItemProperty $sudoKey -ErrorAction SilentlyContinue).Enabled
+  if ($sudoMode -ge 2 -and (Test-Path $sudo)) {
+    & $sudo --disable-input $mise -C $PSScriptRoot @args
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    return
+  }
+
+  # それ以外は別ウィンドウで実行する。ウィンドウは完了すると閉じる。
   $process = Start-Process $mise -ArgumentList (@('-C', "`"$PSScriptRoot`"") + $args) -Verb RunAs -Wait -PassThru
   if ($process.ExitCode -ne 0) {
     Write-Host "[ERROR] 昇格した mise が失敗しました (終了コード $($process.ExitCode))"
@@ -105,7 +119,7 @@ switch ($command) {
     Invoke-Mise self-update --yes --no-plugins
     Invoke-Mise bootstrap --update @rest
     Invoke-Mise bootstrap packages upgrade --manager scoop
-    Invoke-MiseElevated bootstrap packages upgrade --manager winget
+    Invoke-MiseElevated bootstrap packages upgrade --manager winget --yes
     Invoke-Mise upgrade
     Write-Host '更新が完了しました。新しい PowerShell を起動してください'
   }
