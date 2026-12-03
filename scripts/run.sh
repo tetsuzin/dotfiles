@@ -9,6 +9,7 @@
 #   os_upgrade_packages  update で OS パッケージを更新する
 #   os_done              完了後の案内
 #   os_usage             (任意) usage に足す OS 固有の説明
+#   os_update_begin      (任意) update の最初に行う OS 固有の処理
 
 function log_info() {
   printf '[INFO ] %s\n' "$*"
@@ -104,6 +105,9 @@ function main() {
       ;;
     update)
       enter
+      if declare -F os_update_begin >/dev/null; then
+        os_update_begin
+      fi
       # プラグインの更新は含めない。clone が壊れていても本体の更新を止めないため。
       mise self-update --yes --no-plugins
       mise bootstrap --update --skip task ${ARGS[@]+"${ARGS[@]}"}
