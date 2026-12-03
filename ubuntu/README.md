@@ -20,7 +20,7 @@ exec bash -l
 
 `--env` の指定は `~/.config/mise/miserc.local.toml` に記録され、2 回目からは省略できます。記録が無いマシンで省略するとエラーで止まります。構成を変えるときは `--env` を付けて実行し直します。
 
-`bootstrap` の apt の操作には sudo が必要です。
+`bootstrap` の apt の操作には sudo が必要です。`update` は最初に sudo のパスワードを確認し、apt の更新が終わった時点で認証のキャッシュを捨てます。
 
 ## 構成の重ね方
 

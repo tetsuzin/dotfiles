@@ -17,6 +17,8 @@ Ubuntu (WSL を含む)、macOS、Windows の環境を mise で構築します。
 ./run.sh link        # dotfiles の配置だけ
 ```
 
+2 回目以降の更新は、リポジトリ直下の `./run.sh` (Windows は `.\run.cmd`) を引数なしで実行するだけです。OS を判定して、その OS の `update` を実行します。引数を付けると、その OS の入口にそのまま渡します。
+
 `bootstrap`、`update`、`link` の後ろに付けた引数は `mise bootstrap` にそのまま渡します。
 
 - `--dry-run`: 変更予定を表示します。

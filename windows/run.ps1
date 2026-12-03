@@ -25,6 +25,32 @@ function Invoke-Mise {
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
+# mise を昇格して実行する。winget のインストーラはパッケージごとに UAC を出すため、
+# 昇格したプロセスにまとめて確認を 1 回にする。scoop は昇格して実行しない。
+# 昇格したプロセスは作業ディレクトリを引き継がないことがあるので -C で明示する。
+function Invoke-MiseElevated {
+  $mise = (Get-Command mise).Source
+
+  # Windows 標準の sudo が同じターミナルでの実行を許可していれば、入力を閉じて使う。
+  # Enabled は 2 が「入力を閉じる」、3 が「インライン」。設定は sudo config --enable disableInput。
+  # scoop の sudo と区別するためフルパスで呼ぶ。
+  $sudo = "$env:SystemRoot\System32\sudo.exe"
+  $sudoKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Sudo'
+  $sudoMode = (Get-ItemProperty $sudoKey -ErrorAction SilentlyContinue).Enabled
+  if ($sudoMode -ge 2 -and (Test-Path $sudo)) {
+    & $sudo --disable-input $mise -C $PSScriptRoot @args
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    return
+  }
+
+  # それ以外は別ウィンドウで実行する。ウィンドウは完了すると閉じる。
+  $process = Start-Process $mise -ArgumentList (@('-C', "`"$PSScriptRoot`"") + $args) -Verb RunAs -Wait -PassThru
+  if ($process.ExitCode -ne 0) {
+    Write-Host "[ERROR] 昇格した mise が失敗しました (終了コード $($process.ExitCode))"
+    exit $process.ExitCode
+  }
+}
+
 # bootstrap / update / link 共通。mise を確認し、このディレクトリの設定を trust する。
 function Enter-Environment {
   $env:Path = "$env:USERPROFILE\.local\bin;$env:Path"
@@ -91,9 +117,12 @@ switch ($command) {
     Enter-Environment
     # プラグインの更新は含めない。clone が壊れていても本体の更新を止めないため。
     Invoke-Mise self-update --yes --no-plugins
-    Invoke-Mise bootstrap --update @rest
-    Invoke-Mise bootstrap packages upgrade
+    Invoke-Mise bootstrap --update --skip task @rest
+    Invoke-Mise bootstrap packages upgrade --manager scoop
+    Invoke-MiseElevated bootstrap packages upgrade --manager winget --yes
     Invoke-Mise upgrade
+    # bootstrap タスクは、パッケージとツールを更新し終えてから実行する。
+    Invoke-Mise run bootstrap
     Write-Host '更新が完了しました。新しい PowerShell を起動してください'
   }
   { $_ -in '-h', '--help' } { Show-Usage }
