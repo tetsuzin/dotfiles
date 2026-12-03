@@ -32,6 +32,7 @@ PowerShell・Windows Terminal などシステム寄りの基盤は winget、Git 
 ## 注意点
 
 - **Git の設定**: `~/.config/git/config` に配置します。`~/.gitconfig` が既にある場合は両方が読まれ、重複する項目は `~/.gitconfig` が優先されます。マシン固有の設定 (ghq の root や safe.directory など) は `~/.gitconfig` に残せます。
+- **`update` の UAC**: winget パッケージの更新は、昇格した別ウィンドウでまとめて実行します。UAC の確認は最初の 1 回だけで、ウィンドウは完了すると閉じます。
 - **scoop のバージョン固定**: 固定した項目は `update` でも更新されません。
 - **変更内容の確認**: `--dry-run` のほか、`mise -C windows bootstrap status` と `mise -C windows dotfiles diff` で事前に確認できます。
 - **Claude Code と Git Bash**: `bootstrap` はユーザー環境変数 `CLAUDE_CODE_GIT_BASH_PATH` に scoop の Git Bash を設定します。反映には VS Code や Claude Code の再起動が必要です。

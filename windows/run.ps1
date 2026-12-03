@@ -25,6 +25,18 @@ function Invoke-Mise {
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
+# mise を昇格した別ウィンドウで実行する。winget のインストーラはパッケージごとに UAC を出すため、
+# 昇格したプロセスにまとめて確認を 1 回にする。scoop は昇格して実行しない。
+# 昇格したプロセスは作業ディレクトリを引き継がないことがあるので -C で明示する。
+function Invoke-MiseElevated {
+  $mise = (Get-Command mise).Source
+  $process = Start-Process $mise -ArgumentList (@('-C', "`"$PSScriptRoot`"") + $args) -Verb RunAs -Wait -PassThru
+  if ($process.ExitCode -ne 0) {
+    Write-Host "[ERROR] 昇格した mise が失敗しました (終了コード $($process.ExitCode))"
+    exit $process.ExitCode
+  }
+}
+
 # bootstrap / update / link 共通。mise を確認し、このディレクトリの設定を trust する。
 function Enter-Environment {
   $env:Path = "$env:USERPROFILE\.local\bin;$env:Path"
@@ -92,7 +104,8 @@ switch ($command) {
     # プラグインの更新は含めない。clone が壊れていても本体の更新を止めないため。
     Invoke-Mise self-update --yes --no-plugins
     Invoke-Mise bootstrap --update @rest
-    Invoke-Mise bootstrap packages upgrade
+    Invoke-Mise bootstrap packages upgrade --manager scoop
+    Invoke-MiseElevated bootstrap packages upgrade --manager winget
     Invoke-Mise upgrade
     Write-Host '更新が完了しました。新しい PowerShell を起動してください'
   }
