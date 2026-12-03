@@ -117,10 +117,12 @@ switch ($command) {
     Enter-Environment
     # プラグインの更新は含めない。clone が壊れていても本体の更新を止めないため。
     Invoke-Mise self-update --yes --no-plugins
-    Invoke-Mise bootstrap --update @rest
+    Invoke-Mise bootstrap --update --skip task @rest
     Invoke-Mise bootstrap packages upgrade --manager scoop
     Invoke-MiseElevated bootstrap packages upgrade --manager winget --yes
     Invoke-Mise upgrade
+    # bootstrap タスクは、パッケージとツールを更新し終えてから実行する。
+    Invoke-Mise run bootstrap
     Write-Host '更新が完了しました。新しい PowerShell を起動してください'
   }
   { $_ -in '-h', '--help' } { Show-Usage }
