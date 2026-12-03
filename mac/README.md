@@ -14,7 +14,7 @@ exec zsh -l
 
 `prepare` は Xcode Command Line Tools を確認し、Homebrew と mise 本体を入れます。Command Line Tools が無い場合はインストーラを起動して止まるので、完了後にもう一度実行します。
 
-`bootstrap` で sudo が必要なのは、Touch ID で sudo を通すための `/etc/pam.d/sudo_local` の書き込みだけです。
+`bootstrap` で sudo が必要なのは、Touch ID で sudo を通すための `/etc/pam.d/sudo_local` の書き込みだけです。`update` は最初に sudo の認証 (パスワードか Touch ID) を済ませ、Homebrew の更新が終わった時点で認証のキャッシュを捨てます。sudo を使うのは、インストーラが管理者権限を求める cask の更新です。
 
 ## 役割分担
 

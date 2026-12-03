@@ -9,7 +9,6 @@
 #   os_upgrade_packages  update で OS パッケージを更新する
 #   os_done              完了後の案内
 #   os_usage             (任意) usage に足す OS 固有の説明
-#   os_update_begin      (任意) update の最初に行う OS 固有の処理
 
 function log_info() {
   printf '[INFO ] %s\n' "$*"
@@ -105,13 +104,16 @@ function main() {
       ;;
     update)
       enter
-      if declare -F os_update_begin >/dev/null; then
-        os_update_begin
-      fi
+      # OS パッケージの更新が使う sudo の認証を最初に済ませ、途中で入力待ちにならないようにする。
+      # 失敗して途中で終わった場合も、認証のキャッシュは残さない。
+      sudo -v
+      trap 'sudo -k' EXIT
       # プラグインの更新は含めない。clone が壊れていても本体の更新を止めないため。
       mise self-update --yes --no-plugins
       mise bootstrap --update --skip task ${ARGS[@]+"${ARGS[@]}"}
       os_upgrade_packages
+      # 以降の処理が sudo を使えないよう、認証のキャッシュを捨てる。
+      sudo -k
       mise upgrade
       # bootstrap タスクを持たない構成 (Ubuntu の worker) では実行しない。
       if mise tasks info bootstrap &>/dev/null; then

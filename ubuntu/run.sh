@@ -86,17 +86,8 @@ function os_enter() {
   mise trust mise/conf.d/wsl/mise.wsl.toml
 }
 
-# apt が使う sudo の認証を update の最初に済ませ、途中で入力待ちにならないようにする。
-# 失敗して途中で終わった場合も、認証のキャッシュは残さない。
-function os_update_begin() {
-  sudo -v
-  trap 'sudo -k' EXIT
-}
-
-# apt の更新が終わったら認証のキャッシュを捨て、以降の処理が sudo を使えないようにする。
 function os_upgrade_packages() {
   mise bootstrap packages upgrade --manager apt
-  sudo -k
 }
 
 function os_done() {
